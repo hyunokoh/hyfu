@@ -72,6 +72,26 @@ function setupNews() {
   expand.onclick = showAll;
 }
 
+const resourceFilter = document.querySelector('#resource-filter');
+if (resourceFilter) {
+  const files = Array.from(document.querySelectorAll('#resources [data-section]'));
+  function filterDocuments() {
+    for (const file of files) {
+      file.hidden = resourceFilter.value !== 'all' && file.dataset.section !== resourceFilter.value;
+    }
+    document.querySelector('#no-documents').hidden = files.some(file => !file.hidden);
+  }
+  resourceFilter.hidden = false;
+  resourceFilter.addEventListener('change', filterDocuments);
+  for (const link of document.querySelectorAll('a[href="#resources"]')) {
+    link.addEventListener('click', () => {
+      resourceFilter.value = 'all';
+      filterDocuments();
+    });
+  }
+  filterDocuments();
+}
+
 function revealTarget() {
   const target = document.getElementById(location.hash.slice(1));
   if (!target?.matches('details')) return;

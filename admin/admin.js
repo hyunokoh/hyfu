@@ -227,6 +227,7 @@ function renderList() {
 $('search').oninput = renderList;
 function updateFields() {
   const documentOnly = isDocument($('kind').value);
+  $('section-field').hidden = $('kind').value !== 'document';
   $('link').hidden = documentOnly;
   $('body-label').textContent = documentOnly ? '자료 설명 (선택)' : '본문';
   $('body').required = !documentOnly;
@@ -242,6 +243,7 @@ function edit(item) {
   $('form-title').textContent = item ? '게시물 수정' : '새 게시물';
   $('remove').hidden = $('new').hidden = !item;
   $('kind').value = item?.kind || 'notice';
+  $('section').value = item?.section || 'general';
   $('date').value = item?.date || new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul'}).format(new Date());
   for (const key of ['title','body','url','label']) $(key).value = item?.[key] || '';
   $('link').open = !!item?.url;
@@ -269,6 +271,7 @@ $('editor').onsubmit = async event => {
   event.preventDefault();
   const item = {id:current?.id || newId(), kind:$('kind').value, date:$('date').value,
     title:$('title').value.trim(), body:$('body').value.trim()};
+  if (item.kind === 'document') item.section = $('section').value;
   const url = $('url').value.trim();
   const file = $('file').files[0];
   try {

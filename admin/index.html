@@ -10,7 +10,7 @@
   <link rel="icon" href="../assets/union.png">
   <link rel="stylesheet" href="../styles.css?v=5">
   <link rel="stylesheet" href="./admin.css?v=5">
-  <script defer src="./admin.js?v=5"></script>
+  <script defer src="./admin.js?v=6"></script>
 </head>
 <body>
 <header>
@@ -79,6 +79,15 @@
             </label>
             <label>표시 날짜<input type="date" id="date" required></label>
           </div>
+          <label id="section-field" hidden>자료 분류
+            <select id="section">
+              <option value="general">일반</option>
+              <option value="law">법령·규약</option>
+              <option value="case">판례</option>
+              <option value="policy">정책보고서</option>
+              <option value="research">연구자료</option>
+            </select>
+          </label>
           <label>제목<input id="title" maxlength="120" required placeholder="게시물 제목"></label>
           <label><span id="body-label">본문</span><textarea id="body" maxlength="12000" rows="5" required placeholder="공개할 내용을 입력하세요."></textarea></label>
           <details id="link">

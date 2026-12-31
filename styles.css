@@ -634,3 +634,8 @@ html:lang(en) .file { margin: 14px 0; padding: 12px 0; border-block: 1px solid v
   .filters { order: 3; flex-basis: 100%; gap: 22px; }
   html:lang(en) .header-join { display: none; }
 }
+.resource-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+#resource-filter { padding: 6px 9px; border: 1px solid #bed0e7; background: white; color: var(--navy); font: inherit; font-size: 15px; border-radius: 8px; }
+#no-documents { padding-block: 20px; font-size: 15px; border-bottom: 1px solid var(--line); }
+#resources .file + .file { border-top: 0; }
+#resources .file:not([hidden]) ~ .file { border-top: 1px solid var(--line); }

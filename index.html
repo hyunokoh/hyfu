@@ -11,8 +11,8 @@
   <meta property="og:locale" content="ko_KR">
   <link rel="icon" href="./assets/union.png">
   <link rel="preload" as="font" href="./assets/union-sans.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles.css?v=5">
-  <script src="./script.js?v=5" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=6">
+  <script src="./script.js?v=6" defer></script>
 </head>
 <body id="top">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -190,23 +190,35 @@
           </details>
         </section>
         <section id="resources" aria-labelledby="resource-title">
-          <h2 id="resource-title">자료실</h2>
+          <div class="resource-heading">
+            <h2 id="resource-title">자료실</h2>
+            <select id="resource-filter" aria-label="자료 분류" hidden>
+              <option value="all">전체 자료</option>
+              <option value="form">가입 서식</option>
+              <option value="law">법령·규약</option>
+              <option value="case">판례</option>
+              <option value="policy">정책보고서</option>
+              <option value="research">연구자료</option>
+              <option value="general">일반</option>
+            </select>
+          </div>
           <div class="files">
             
-            <div class="file">
+            <div class="file" data-section="law">
               <h3>교수노동조합 규약</h3>
               <a href="./assets/documents/rules.pdf" download aria-label="교수노동조합 규약 PDF 다운로드">PDF <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
             </div>
-            <div class="file">
+            <div class="file" data-section="form">
               <h3>가입신청서 <small>국문</small></h3>
               <a href="./assets/documents/membership-ko.pdf" download aria-label="국문 가입신청서 PDF 다운로드">PDF <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
               <a href="./assets/documents/membership-ko.hwp" download aria-label="국문 가입신청서 HWP 다운로드">HWP <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
             </div>
-            <div class="file">
+            <div class="file" data-section="form">
               <h3>가입신청서 <small>영문</small></h3>
               <a href="./assets/documents/membership-en.pdf" download aria-label="영문 가입신청서 PDF 다운로드">PDF <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
               <a href="./assets/documents/membership-en.hwp" download aria-label="영문 가입신청서 HWP 다운로드">HWP <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
             </div>
+            <p id="no-documents" role="status" hidden>이 분류에 등록된 자료가 없습니다.</p>
             <a class="file" href="#transparency">예산·결산 및 회계 공개 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
           </div>
           <p class="note">작성한 신청서는 사무국에서 안내하는 방법으로 제출해 주세요.</p>
@@ -248,7 +260,7 @@
         </details>
         <details>
           <summary>가입을 이유로 불이익을 받으면 어떻게 하나요?</summary>
-          <p>조합은 가입과 활동에 따른 불이익에 대응합니다. 불이익이 우려되거나 이미 겪으셨다면 <a href="#support">사무국에 상담을 요청해 주세요.</a></p>
+          <p>사용자가 노동조합 가입을 이유로 불이익을 주는 행위는 <a href="https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&amp;lsJoLnkSeq=1021081029">노동조합법 제81조</a>에서 금지합니다. 불이익이 우려되거나 이미 겪으셨다면 <a href="#support">사무국에 상담을 요청해 주세요.</a></p>
         </details>
         <details>
           <summary>상담 내용은 어떻게 보호하나요?</summary>
