@@ -42,13 +42,12 @@ filters.addEventListener('click', (event) => {
   }
 });
 
-const copy = document.querySelector('.copy');
-if (navigator.clipboard?.writeText) {
-  copy.hidden = false;
-  const address = copy.previousElementSibling;
-  const status = copy.nextElementSibling;
+function enableAddressCopy(container, button) {
+  const address = container.querySelector('.address');
+  const status = container.querySelector('[role="status"]');
+  button.hidden = false;
   let timer;
-  copy.addEventListener('click', async () => {
+  button.addEventListener('click', async () => {
     clearTimeout(timer);
     try {
       await navigator.clipboard.writeText(address.textContent);
@@ -62,5 +61,36 @@ if (navigator.clipboard?.writeText) {
       status.textContent = '선택한 주소를 직접 복사해 주세요.';
     }
     timer = setTimeout(() => { status.textContent = ''; }, 3000);
+  });
+}
+
+enableAddressCopy(document.querySelector('.contact-line'), document.querySelector('.copy'));
+
+// Keep the original mailto links usable if the browser cannot show a dialog.
+const mailDialog = document.querySelector('#mail-options');
+if (mailDialog?.showModal) {
+  enableAddressCopy(mailDialog, mailDialog.querySelector('#copy-address'));
+  for (const link of document.querySelectorAll('main a[href^="mailto:"], footer a[href^="mailto:"]')) {
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.setAttribute('aria-controls', mailDialog.id);
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      const mail = new URL(link.href);
+      const subject = mail.searchParams.get('subject') || '사무국 문의';
+      const gmail = new URL('https://mail.google.com/mail/?view=cm&fs=1');
+      gmail.searchParams.set('to', mail.pathname);
+      gmail.searchParams.set('su', subject);
+
+      mailDialog.querySelector('#mail-title').textContent = subject.replace(/^교수노동조합 /, '');
+      mailDialog.querySelector('.address').textContent = mail.pathname;
+      mailDialog.querySelector('#gmail-link').href = gmail.href;
+      mailDialog.querySelector('#app-link').href = link.href;
+      mailDialog.querySelector('[role="status"]').textContent = '';
+      mailDialog.showModal();
+    });
+  }
+  mailDialog.querySelector('.mail-close').addEventListener('click', () => mailDialog.close());
+  mailDialog.addEventListener('click', (event) => {
+    if (event.target === mailDialog) mailDialog.close();
   });
 }

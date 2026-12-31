@@ -252,6 +252,75 @@ h1 em { color: #0956bc; font-style: normal; }
   border-radius: 4px;
 }
 
+/* Email choices */
+html:has(#mail-options[open]) { overflow: hidden; }
+#mail-options {
+  width: min(430px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  border: 0;
+  border-radius: var(--radius);
+  padding: 0;
+  color: var(--ink);
+  box-shadow: 0 20px 70px #001e4c38;
+  overscroll-behavior: contain;
+}
+#mail-options::backdrop { background: #091b37a1; }
+.mail-panel { padding: clamp(18px, 5vw, 30px); }
+.mail-close {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  color: var(--body);
+  border-radius: 50%;
+}
+.mail-close .icon { width: 24px; height: 24px; }
+.mail-close:hover { background-color: #eff4fb; }
+#mail-title { font-size: 25px; padding-right: 42px; }
+#mail-recipient { font-size: 15px; color: var(--body); margin: 6px 0 22px; }
+#mail-recipient .address { margin-left: 5px; font-weight: 580; color: var(--blue); user-select: all; }
+.mail-option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: clamp(9px, 3vw, 15px);
+  border: 1px solid var(--line);
+  padding: 15px clamp(10px, 3.5vw, 17px);
+  border-radius: 12px;
+  text-align: left;
+  font-size: clamp(15px, 4vw, 17px);
+  font-weight: 650;
+  line-height: 1.45;
+}
+.mail-option + .mail-option { margin-top: 10px; }
+.mail-option:is(:hover, :focus-visible) { background: #f3f8ff; border-color: #92b4e4; }
+.mail-option .icon:first-child { width: 24px; height: 24px; color: var(--blue); }
+.mail-option .gmail-icon { stroke: none; }
+.mail-option .icon:last-child { margin-left: auto; color: #617084; width: 17px; }
+.mail-option small { display: block; font-size: 14px; font-weight: 430; color: var(--body); margin-top: 2px; }
+.mail-panel [role="status"]:not(:empty) {
+  font-size: 15px;
+  color: var(--blue);
+  font-weight: 580;
+  margin-top: 15px;
+  text-align: center;
+}
+@media (max-height: 460px) {
+  .mail-panel { padding: 12px 18px; }
+  .mail-close { top: 6px; right: 6px; }
+  #mail-title { font-size: 21px; }
+  #mail-recipient { margin: 2px 0 9px; }
+  .mail-option { padding-block: 7px; }
+  .mail-option + .mail-option { margin-top: 6px; }
+  .mail-panel [role="status"]:not(:empty) { margin-top: 7px; }
+}
+@media (max-height: 355px) {
+  .mail-option small { display: none; }
+}
+
 /* Agreements, files and membership */
 .soft, .about { background: #f5f8fc; }
 .split {

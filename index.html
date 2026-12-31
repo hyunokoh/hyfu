@@ -11,8 +11,8 @@
   <meta property="og:locale" content="ko_KR">
   <link rel="icon" href="./assets/union.png">
   <link rel="preload" as="font" href="./assets/union-sans.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./script.js" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=2">
+  <script src="./script.js?v=2" defer></script>
 </head>
 <body id="top">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -22,6 +22,7 @@
     <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
     <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
     <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="m3 6 9 7 9-7"/></symbol>
+    <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
     <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></symbol>
     <symbol id="chat" viewBox="0 0 24 24"><path d="M21.5 11.1c0 4.7-4.2 8.2-9.5 8.2-1 0-2-.1-3-.4L4.2 21l.9-4.4a7.6 7.6 0 0 1-2.6-5.5c0-4.6 4.3-8.1 9.5-8.1s9.5 3.5 9.5 8.1Z"/><path stroke-width="2.6" d="M8 11h.01M12 11h.01M16 11h.01"/></symbol>
     <symbol id="person" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2m0-11h7m-3.5-3.5v7"/></symbol>
@@ -60,7 +61,7 @@
         <p class="hero-desc">한양대학교 교수노동조합은 교수의 권익을 지키고<br>더 나은 교육과 연구 환경을 만들어갑니다.</p>
         <div class="actions">
           <a class="btn" href="#about">노조 소개 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a class="btn outline" href="#support"><svg class="icon" aria-hidden="true"><use href="#chat"/></svg>상담 문의</a>
+          <a class="btn outline" href="mailto:songcj@gmail.com?subject=교수노동조합%20상담%20문의"><svg class="icon" aria-hidden="true"><use href="#chat"/></svg>상담 문의</a>
         </div>
       </div>
     </section>
@@ -162,9 +163,9 @@
         <p>인사, 강의 배정, 연구비, 계약 문제로<br>고민이 있다면 사무국에 문의하세요.</p>
         <a class="btn" href="mailto:songcj@gmail.com?subject=교수노동조합%20상담%20문의"><svg class="icon" aria-hidden="true"><use href="#mail"/></svg>이메일 문의</a>
         <div class="contact-line">
-          <a href="mailto:songcj@gmail.com">songcj@gmail.com</a>
+          <a href="mailto:songcj@gmail.com?subject=교수노동조합%20상담%20문의" class="address">songcj@gmail.com</a>
           <button class="copy" type="button" hidden aria-label="이메일 주소 복사" title="이메일 주소 복사">
-            <svg class="icon" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg>
+            <svg class="icon" aria-hidden="true"><use href="#copy-icon"/></svg>
           </button>
           <span role="status"></span>
         </div>
@@ -275,10 +276,41 @@
         </nav>
       </div>
       <div class="footer-bottom">
-        <a id="contact" href="mailto:songcj@gmail.com">사무국 &nbsp; songcj@gmail.com</a>
+        <a id="contact" href="mailto:songcj@gmail.com?subject=교수노동조합%20사무국%20문의">사무국 &nbsp; songcj@gmail.com</a>
         <small lang="en">© Hanyang University Faculty Union</small>
       </div>
     </div>
   </footer>
+
+  <dialog id="mail-options" aria-labelledby="mail-title" aria-describedby="mail-recipient">
+    <div class="mail-panel">
+      <button type="button" class="mail-close" aria-label="닫기">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+      <h2 id="mail-title">사무국 문의</h2>
+      <p id="mail-recipient">받는 사람 <span class="address"></span></p>
+      <a class="mail-option" id="gmail-link" target="_blank" rel="noopener noreferrer" autofocus>
+        <svg class="icon gmail-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285f4" d="M1 7h4.5v13H2.6A1.6 1.6 0 0 1 1 18.4Z"/>
+          <path fill="#34a853" d="M23 7h-4.5v13h2.9a1.6 1.6 0 0 0 1.6-1.6Z"/>
+          <path fill="#ea4335" d="m5.5 5.5 6.5 4.9 6.5-4.9v5.6L12 16l-6.5-4.9Z"/>
+          <path fill="#c5221f" d="M1 7.7V5.9C1 4 3 3.6 4.1 4.45L5.5 5.5v5.6Z"/>
+          <path fill="#fbbc04" d="M23 7.7V5.9c0-1.9-2-2.3-3.1-1.45L18.5 5.5v5.6Z"/>
+        </svg>
+        <span>Gmail로 문의하기<small>새 탭에서 Gmail 열기</small></span>
+        <svg class="icon" aria-hidden="true"><use href="#out"/></svg>
+      </a>
+      <a class="mail-option" id="app-link">
+        <svg class="icon" aria-hidden="true"><use href="#mail"/></svg>
+        <span>기본 메일 앱으로 문의하기<small>기기에 설정된 메일 앱 열기</small></span>
+        <svg class="icon" aria-hidden="true"><use href="#chevron"/></svg>
+      </a>
+      <button class="mail-option" type="button" id="copy-address">
+        <svg class="icon" aria-hidden="true"><use href="#copy-icon"/></svg>
+        <span>이메일 주소 복사<small>다른 메일 서비스에서 직접 작성</small></span>
+      </button>
+      <p role="status"></p>
+    </div>
+  </dialog>
 </body>
 </html>
