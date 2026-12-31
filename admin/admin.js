@@ -1,83 +1,169 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const repo = 'https://api.github.com/repos/hyunokoh/hyfu-pages';
-const site = 'https://hyunokoh.github.io/hyfu/';
-const kinds = { notice: '공지', activity: '활동', talks: '교섭', document: '자료실' };
-const catalogPath = 'content/catalog.json';
-const local = location.hostname === '127.0.0.1' && location.hash.startsWith('#session=');
+const server = 'https://hyfu-admin.ssrhd-journal.workers.dev';
+const site = new URL('../', location.href).href;
+const kinds = { notice:'공지', activity:'활동', talks:'교섭', press:'보도자료', document:'자료실', finance:'회계 공개' };
+const roles = {owner:'소유자', admin:'관리자', editor:'게시 담당자'};
 const dialog = document.querySelector('dialog');
+const isDocument = kind => ['document','finance'].includes(kind);
 const newId = () => crypto.randomUUID().replaceAll('-', '');
 let credential = '';
 let items = [];
-let source;
-let current;
-let attachment;
+let source = {};
+let actor, access, current, attachment, pending, releaseTimer;
 let dirty = false;
-let pending;
 let busy = false;
-let releaseTimer;
 
-async function api(path, method = 'GET', data) {
-  const headers = { 'Content-Type': 'application/json' };
-  if (local) headers['X-Session'] = credential;
-  else headers.Authorization = 'Bearer ' + credential;
-  const response = await fetch((local ? '/api' : repo) + path, {
-    method, headers, body: JSON.stringify(data), cache: 'no-store', credentials: 'omit',
-    redirect: 'error', referrerPolicy: 'no-referrer'
-  });
-  if (!response.ok) {
-    if ([401, 403, 404].includes(response.status)) throw Error(local
-      ? 'GitHub CLI 로그인 상태와 hyfu-pages 저장소 권한을 확인하세요.'
-      : '토큰 만료일, hyfu-pages 저장소 선택 및 Contents 쓰기 권한을 확인하세요.');
-    if ([409, 422].includes(response.status)) throw Error('원본이 변경되었거나 저장할 수 없습니다. 작성 내용을 따로 복사한 후 목록을 새로고침하세요.');
-    throw Error('GitHub 연결 오류 (' + response.status + '). 목록에서 저장 여부를 확인하세요.');
+function lock(message) {
+  credential = '';
+  $('login').hidden = false;
+  $('workspace').hidden = true;
+  $('logout').hidden = !actor;
+  $('login-error').textContent = message;
+  dialog.close();
+  window.scrollTo(0,0);
+}
+async function api(path, data) {
+  const headers = {};
+  if (credential) headers.Authorization = 'Bearer ' + credential;
+  if (data) headers['X-Revision'] = source.head;
+  if (data && !(data instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+    data = JSON.stringify(data);
   }
-  return response.json();
-}
-
-async function snapshot() {
-  const {commit} = await api('/branches/main');
-  const file = await api('/contents/' + catalogPath + '?ref=' + commit.sha);
-  if (file.encoding !== 'base64') throw Error('목록을 불러올 수 없습니다. 목록 크기를 확인하세요.');
-  const bytes = Uint8Array.from(atob(file.content), ch => ch.charCodeAt(0));
-  const catalog = JSON.parse(new TextDecoder().decode(bytes));
-  items = catalog.items;
-  source = {head: commit.sha, tree: commit.commit.tree.sha};
-  edit(null);
-  showRelease(catalog.revision);
-}
-
-async function login() {
-  $('login-error').textContent = '';
-  const connect = $('credentials').querySelector('button');
-  connect.disabled = true;
+  let response;
   try {
-    const info = await api('');
-    if (info.private !== true || !info.permissions?.push) throw Error('비공개 저장소 쓰기 권한이 필요합니다.');
-    await snapshot();
+    response = await fetch(server + path, {
+      method:data ? 'POST' : 'GET', headers, body:data, cache:'no-store', credentials:'omit',
+      redirect:'error', referrerPolicy:'no-referrer'
+    });
+  } catch { throw Error('게시 서버에 연결하지 못했습니다. 네트워크 상태를 확인하세요.'); }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = result.error || '요청을 처리하지 못했습니다. 잠시 뒤 다시 시도하세요.';
+    if ([401,403].includes(response.status)) lock(message);
+    throw Error(message);
+  }
+  return result;
+}
+
+function renderMembers() {
+  $('people-toggle').hidden = !access;
+  const list = $('members');
+  list.replaceChildren();
+  if (!access) {
+    $('people').hidden = true;
+    $('people-toggle').setAttribute('aria-expanded', 'false');
+    return;
+  }
+  for (const {email, role} of [{email:access.owner,role:'owner'}, ...access.members]) {
+    const row = document.createElement('div');
+    row.className = 'member';
+    const address = document.createElement('b');
+    address.textContent = email + (email === actor ? ' (나)' : '');
+    row.append(address, roles[role]);
+    if (email !== actor && role !== 'owner') {
+      for (const next of [role === 'admin' ? 'editor' : 'admin','remove']) {
+        const button = document.createElement('button');
+        button.textContent = next === 'remove' ? '삭제' : roles[next] + '로 변경';
+        button.onclick = () => changeMember(email,next);
+        row.append(button);
+      }
+    }
+    list.append(row);
+  }
+}
+$('people-toggle').onclick = () => {
+  $('people').hidden = !$('people').hidden;
+  $('people-toggle').setAttribute('aria-expanded',String(!$('people').hidden));
+};
+async function changeMember(email,role) {
+  if (busy) return;
+  const message = $('member-status');
+  message.textContent = '';
+  if (role === 'remove' ? !confirm(email + ' 계정의 로그인 권한을 삭제할까요?') :
+    !confirm(email + ' 계정에 ' + roles[role] + ' 권한을 부여할까요?' +
+      (role === 'admin' ? ' 다른 계정을 추가하거나 삭제할 수 있습니다.' : ''))) return;
+  busy = $('people').inert = true;
+  message.textContent = '비공개 명단을 저장하고 있습니다.';
+  try {
+    const result = await api('/members',{email,role});
+    access = result.access;
+    source.head = result.head;
+    renderMembers();
+    $('grant').reset();
+    message.textContent = '명단을 저장했습니다. 변경한 권한은 다음 요청부터 적용됩니다.';
+  } catch (err) { message.textContent = err.message; }
+  finally { busy = $('people').inert = false; }
+}
+$('grant').onsubmit = event => {
+  event.preventDefault();
+  const email = $('email').value.trim().toLowerCase();
+  if (access.owner === email || access.members.some(m => m.email === email)) {
+    $('member-status').textContent = '이미 등록된 이메일입니다. 위 목록에서 권한을 변경하세요.';
+    return;
+  }
+  changeMember(email,$('role').value);
+};
+async function snapshot(resume = false) {
+  const result = await api('/session');
+  if (resume && actor && actor !== result.actor) throw Error('작성 중인 글이 있습니다. 이전 계정으로 로그인하거나 로그아웃해 주세요.');
+  actor = result.actor;
+  $('workflow').hidden = result.role !== 'owner';
+  access = result.access;
+  $('who').textContent = actor + ' · ' + roles[result.role];
+  $('member-status').textContent = '';
+  renderMembers();
+  if (resume && dirty) {
+    $('status').textContent = source.head === result.head ? '다시 로그인했습니다. 작성을 이어가세요.' :
+      '작성 중 원본이 변경됐습니다. 작성한 내용을 복사한 뒤 새로고침하세요.';
+    return;
+  }
+  source = {head:result.head};
+  items = result.catalog.items;
+  edit(null);
+  showRelease(result.catalog.revision);
+}
+
+async function login(response) {
+  if (busy) return;
+  busy = true;
+  $('login-error').textContent = '등록된 계정을 확인하고 있습니다.';
+  try {
+    credential = response.credential;
+    await snapshot(true);
     $('login').hidden = true;
     $('logout').hidden = $('workspace').hidden = false;
-  } catch (err) {
-    $('login-error').textContent = err.message;
-    credential = '';
-  } finally { connect.disabled = false; }
+  } catch (err) { lock(err.message); }
+  finally { busy = false; }
 }
-
-$('credentials').addEventListener('submit', event => {
-  event.preventDefault();
-  credential = $('token').value.trim();
-  $('token').value = '';
-  login();
-});
+async function start() {
+  try {
+    const {clientId} = await api('/config');
+    const sdk = document.createElement('script');
+    sdk.src = 'https://accounts.google.com/gsi/client';
+    await new Promise((resolve,reject) => {
+      sdk.onload = resolve;
+      sdk.onerror = () => reject(Error('Google 로그인 모듈을 불러올 수 없습니다. 브라우저 설정을 확인하세요.'));
+      document.head.append(sdk);
+    });
+    google.accounts.id.initialize({client_id:clientId, callback:login, auto_select:false});
+    google.accounts.id.renderButton($('google-button'), {
+      theme:'outline', size:'large', text:'signin_with', locale:'ko', width:Math.min(360,$('google-button').clientWidth)
+    });
+    $('login-error').textContent = '';
+  } catch (err) { lock(err.message); }
+}
 function discard() {
   return !dirty || confirm('저장하지 않은 내용이 사라집니다. 계속할까요?');
 }
 $('logout').onclick = async () => {
   if (!discard()) return;
-  if (local) await api('/logout', 'POST').catch(() => {});
+  if (busy) return;
+  window.google?.accounts.id.disableAutoSelect();
   credential = '';
   dirty = false;
-  location.replace('https://hyunokoh.github.io/hyfu/admin/');
+  location.reload();
 };
 window.addEventListener('pagehide', () => { credential = ''; });
 window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
@@ -85,11 +171,11 @@ window.addEventListener('beforeunload', e => {
   if (dirty || busy) { e.preventDefault(); e.returnValue = true; }
 });
 $('refresh').onclick = async () => {
-  if (!discard()) return;
-  $('refresh').disabled = true;
+  if (busy || !discard()) return;
+  busy = $('workspace').inert = $('refresh').disabled = true;
   try { await snapshot(); }
   catch (err) { $('status').textContent = err.message; }
-  finally { $('refresh').disabled = false; }
+  finally { busy = $('workspace').inert = $('refresh').disabled = false; }
 };
 
 function showRelease(revision, saved = false) {
@@ -140,7 +226,7 @@ function renderList() {
 }
 $('search').oninput = renderList;
 function updateFields() {
-  const documentOnly = $('kind').value === 'document';
+  const documentOnly = isDocument($('kind').value);
   $('link').hidden = documentOnly;
   $('body-label').textContent = documentOnly ? '자료 설명 (선택)' : '본문';
   $('body').required = !documentOnly;
@@ -186,8 +272,8 @@ $('editor').onsubmit = async event => {
   const url = $('url').value.trim();
   const file = $('file').files[0];
   try {
-    if (!item.title || (!item.body && item.kind !== 'document')) throw Error('제목과 본문을 입력하세요.');
-    if (url && item.kind !== 'document') {
+    if (!item.title || (!item.body && !isDocument(item.kind))) throw Error('제목과 본문을 입력하세요.');
+    if (url && !isDocument(item.kind)) {
       if (!/^#[a-z][\w-]*$/.test(url) && (!/^https:\/\/[^\s\\]+$/.test(url) || !URL.canParse(url))) throw Error('링크에 https://로 시작하는 주소나 페이지 내 링크를 입력하세요.');
       item.url = url;
       item.label = $('label').value.trim() || '자세히 보기';
@@ -221,44 +307,16 @@ function review(item, file, remove = false) {
 $('cancel').onclick = () => dialog.close();
 dialog.oncancel = e => { if (busy) e.preventDefault(); };
 
-function base64(file) {
-  return new Promise((resolve,reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(',')[1]);
-    reader.onerror = () => reject(Error('파일을 읽지 못했습니다.'));
-    reader.readAsDataURL(file);
-  });
-}
-
-// Write the catalog and its file together. Only the final, non-forced ref update publishes.
 async function save({item, file, remove}) {
-  const next = items.filter(other => other.id !== item.id);
-  if (!remove) next.unshift(item);
-  next.sort((a,b) => b.date.localeCompare(a.date));
-  const revision = newId();
-  const content = JSON.stringify({revision, items:next}, null, 2) + '\n';
-  if (new Blob([content]).size > 1000000) throw Error('목록 파일이 1MB를 초과합니다. 이전 글을 정리하세요.');
-  const latest = await api('/branches/main');
-  if (latest.commit.sha !== source.head) throw Error('다른 변경이 있습니다. 작성한 내용을 복사한 뒤 목록을 새로고침하세요.');
-  const tree = [{path:catalogPath, mode:'100644', type:'blob', content}];
-  if (file) {
-    const blob = await api('/git/blobs', 'POST', {encoding:'base64', content:await base64(file)});
-    tree.push({path:'content/files/' + item.file, mode:'100644', type:'blob', sha:blob.sha});
-  }
-  if (current?.file && !next.some(other => other.file === current.file)) {
-    tree.push({path:'content/files/' + current.file, mode:'100644', type:'blob', sha:null});
-  }
-  const snapshot = await api('/git/trees', 'POST', {base_tree:source.tree, tree});
-  const commit = await api('/git/commits', 'POST', {
-    message:(remove ? '게시 중단' : '게시 자료 저장') + ' · ' + kinds[item.kind],
-    tree:snapshot.sha, parents:[source.head]
-  });
-  await api('/git/refs/heads/main', 'PATCH', {sha:commit.sha, force:false});
-  source = {head:commit.sha, tree:snapshot.sha};
-  items = next;
+  const data = new FormData();
+  data.set('data',JSON.stringify({action:remove ? 'remove' : current ? 'update' : 'create', item}));
+  if (file) data.set('file',file);
+  const {head,catalog} = await api('/publish',data);
+  source = {head};
+  items = catalog.items;
   $('search').value = '';
   edit(null);
-  showRelease(revision, true);
+  showRelease(catalog.revision,true);
 }
 $('confirm').onclick = async () => {
   if (busy) return;
@@ -278,15 +336,5 @@ $('confirm').onclick = async () => {
   }
 };
 
-if (window.top !== window.self) {
-  document.body.replaceChildren();
-} else if (local) {
-  credential = location.hash.slice('#session='.length);
-  history.replaceState(null, '', location.pathname);
-  $('credentials').hidden = true;
-  $('login').querySelector('p').textContent = '이 Mac의 GitHub 로그인으로 연결하고 있습니다.';
-  login();
-} else if (location.hostname === '127.0.0.1') {
-  $('credentials').hidden = true;
-  $('login').querySelector('p').textContent = '프로젝트 폴더에서 관리자.command를 다시 실행해 주세요.';
-}
+if (window.top !== window.self) document.body.replaceChildren();
+else start();

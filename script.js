@@ -1,9 +1,10 @@
+const english = document.documentElement.lang === 'en';
 const toggle = document.querySelector('.menu-btn');
 const nav = document.querySelector('#nav');
 
 function setMenu(open) {
   toggle.setAttribute('aria-expanded', String(open));
-  toggle.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+  toggle.setAttribute('aria-label', english ? (open ? 'Close menu' : 'Open menu') : (open ? '메뉴 닫기' : '메뉴 열기'));
   nav.classList.toggle('open', open);
 }
 
@@ -27,37 +28,59 @@ document.addEventListener('focusin', (event) => {
 window.matchMedia('(min-width: 1001px)').addEventListener('change', () => setMenu(false));
 
 const filters = document.querySelector('.filters');
-const posts = document.querySelectorAll('[data-kind]');
-const moreNews = document.createElement('button');
-moreNews.className = 'show-news';
-document.querySelector('.posts').after(moreNews);
-let limit = 5;
-function showPosts() {
-  const category = filters.querySelector('[aria-pressed="true"]').dataset.filter;
-  let count = 0;
-  for (const post of posts) {
-    const matches = category === 'all' || category === post.dataset.kind;
-    post.hidden = !matches || ++count > limit;
-    if (post.hidden) post.open = false;
+if (filters) setupNews();
+function setupNews() {
+  const posts = document.querySelectorAll('[data-kind]');
+  const moreNews = document.createElement('button');
+  moreNews.className = 'show-news';
+  document.querySelector('.posts').after(moreNews);
+  let limit = 5;
+  function showPosts() {
+    const category = filters.querySelector('[aria-pressed="true"]').dataset.filter;
+    let count = 0;
+    for (const post of posts) {
+      const matches = category === 'all' || category === post.dataset.kind;
+      post.hidden = !matches || ++count > limit;
+      if (post.hidden) post.open = false;
+    }
+    moreNews.hidden = count <= limit;
+    moreNews.textContent = '소식 더 보기 (' + (count - limit) + ')';
   }
-  moreNews.hidden = count <= limit;
-  moreNews.textContent = '소식 더 보기 (' + (count - limit) + ')';
+  moreNews.addEventListener('click', () => {
+    limit += 10;
+    showPosts();
+  });
+  filters.hidden = false;
+  showPosts();
+  filters.addEventListener('click', (event) => {
+    const selected = event.target.closest('button');
+    if (!selected) return;
+    for (const button of filters.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button === selected));
+    }
+    limit = 5;
+    showPosts();
+  });
+
+  const expand = document.querySelector('.more');
+  expand.hidden = false;
+  function showAll() {
+    filters.querySelector('[data-filter="all"]').click();
+    limit = Infinity;
+    showPosts();
+  }
+  expand.onclick = showAll;
 }
-moreNews.addEventListener('click', () => {
-  limit += 10;
-  showPosts();
-});
-filters.hidden = false;
-showPosts();
-filters.addEventListener('click', (event) => {
-  const selected = event.target.closest('button');
-  if (!selected) return;
-  for (const button of filters.querySelectorAll('button')) {
-    button.setAttribute('aria-pressed', String(button === selected));
-  }
-  limit = 5;
-  showPosts();
-});
+
+function revealTarget() {
+  const target = document.getElementById(location.hash.slice(1));
+  if (!target?.matches('details')) return;
+  if (target.hidden) document.querySelector('.more').click();
+  target.open = true;
+  target.scrollIntoView();
+}
+window.addEventListener('hashchange', revealTarget);
+revealTarget();
 
 function enableAddressCopy(container, button) {
   const address = container.querySelector('.address');
@@ -68,14 +91,14 @@ function enableAddressCopy(container, button) {
     clearTimeout(timer);
     try {
       await navigator.clipboard.writeText(address.textContent);
-      status.textContent = '이메일 주소를 복사했습니다.';
+      status.textContent = english ? 'Email address copied.' : '이메일 주소를 복사했습니다.';
     } catch {
       const range = document.createRange();
       range.selectNodeContents(address);
       const selection = window.getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      status.textContent = '선택한 주소를 직접 복사해 주세요.';
+      status.textContent = english ? 'Copy the selected address.' : '선택한 주소를 직접 복사해 주세요.';
     }
     timer = setTimeout(() => { status.textContent = ''; }, 3000);
   });

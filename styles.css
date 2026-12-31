@@ -596,3 +596,41 @@ footer .icon { width: 15px; }
 .uploaded p { font-size: 15px; margin-top: 4px; }
 .uploaded a { flex-shrink: 0; }
 .show-news { display: block; margin: 17px auto 0; color: var(--blue); font-size: 16px; font-weight: 620; padding: 6px 18px; }
+
+[data-kind="press"] .tag { background: #fff1dc; color: #8a5113; }
+.fold { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 16px; }
+.fold summary { color: var(--blue); font-weight: 650; list-style: revert; }
+.fold p, .fold h3 { margin-top: 14px; }
+.org { margin: 20px auto 22px; text-align: center; }
+.org b, .org span { display: block; padding: 10px; border-radius: 9px; }
+.org b { background: var(--blue); color: white; width: 40%; margin: auto; position: relative; }
+.org div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.org b::after { content: ''; display: block; position: absolute; background: #91abce; width: 1px; height: 16px; top: 100%; left: 50%; }
+.org span { border: 1px solid #b8c9de; background: white; font-weight: 600; margin-top: 16px; }
+.committees { margin: 10px 0 0 20px; color: var(--body); columns: 2; column-gap: 32px; }
+.committees li { break-inside: avoid; padding-bottom: 4px; }
+.reports { margin-top: 20px; border-top: 1px solid var(--line); }
+#community .actions, #contact .actions { margin-top: 20px; flex-wrap: wrap; }
+.updates { margin-bottom: 18px; border-top: 2px solid var(--navy); }
+.updates a { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.updates a:hover { color: var(--blue); }
+.updates time { display: block; color: #526580; font-size: 14px; }
+html:lang(en) body { word-break: normal; }
+html:lang(en) .hero-desc { max-width: min(48%, 520px); }
+html:lang(en) h1 { font-size: clamp(34px, 4.1vw, 68px); }
+html:lang(en) .brand small { font-size: 16px; }
+html:lang(en) .file { margin: 14px 0; padding: 12px 0; border-block: 1px solid var(--line); }
+@media (max-width: 760px) {
+  .committees { columns: 1; }
+  .org div { gap: 4px; }
+  .org span { padding: 7px 2px; font-size: 14px; }
+  html:lang(en) .hero-desc { max-width: 90%; font-size: 16px; }
+  html:lang(en) .hero { min-height: 530px; }
+  html:lang(en) .brand span { font-size: 18px; }
+  html:lang(en) .brand small { font-size: 14px; }
+}
+@media (max-width: 460px) {
+  .news-head { flex-wrap: wrap; gap: 8px; }
+  .filters { order: 3; flex-basis: 100%; gap: 22px; }
+  html:lang(en) .header-join { display: none; }
+}

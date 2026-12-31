@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com https://hyunokoh.github.io; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/ https://hyfu-admin.ssrhd-journal.workers.dev; frame-src https://accounts.google.com/gsi/; style-src 'self' https://accounts.google.com/gsi/style 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; form-action 'none'; object-src 'none'; base-uri 'none'">
   <title>게시물 관리 | 한양대학교 교수노동조합</title>
   <link rel="icon" href="../assets/union.png">
-  <link rel="stylesheet" href="../styles.css?v=3">
-  <link rel="stylesheet" href="./admin.css">
-  <script defer src="./admin.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=5">
+  <link rel="stylesheet" href="./admin.css?v=5">
+  <script defer src="./admin.js?v=5"></script>
 </head>
 <body>
 <header>
@@ -30,22 +30,16 @@
     <div class="banner"></div>
     <div class="inside">
       <h1>관리자 로그인</h1>
-      <p>공지와 자료를 게시하려면 비공개 저장소 <b>hyfu-pages</b>에 쓰기 권한이 있어야 합니다.</p>
-      <form id="credentials">
-        <label for="token">GitHub 액세스 토큰</label>
-        <input type="password" id="token" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github_pat_…">
-        <small>토큰은 GitHub API 요청에만 사용하고 저장하지 않습니다.</small>
-        <button class="btn" type="submit">GitHub에 연결</button>
-      </form>
-      <p role="alert" id="login-error"></p>
+      <p>등록된 Google 계정으로 로그인해 공지사항과 자료를 관리하세요.</p>
+      <div id="google-button"></div>
+      <p role="alert" id="login-error">로그인 준비 중…</p>
       <details>
-        <summary>처음 로그인하시나요?</summary>
-        <ol>
-          <li><a href="https://github.com/settings/personal-access-tokens/new?name=HYFU+Editor&amp;target_name=hyunokoh&amp;expires_in=30&amp;contents=write" target="_blank" rel="noopener noreferrer">GitHub에서 전용 토큰 만들기 ↗</a>를 엽니다.</li>
-          <li>Repository access에서 <b>Only select repositories</b>를 선택하고 <b>hyfu-pages</b>만 지정하세요.</li>
-          <li>Contents 권한을 <b>Read and write</b>로 설정하고 Generate token을 누르세요.</li>
-          <li>발급한 토큰을 위 입력란에 붙여넣으세요. 토큰은 다른 사람과 공유하지 마세요.</li>
-        </ol>
+        <summary>로그인이 되지 않나요?</summary>
+        <p>등록할 때 사용한 Google 계정을 선택해 주세요. 다른 계정을 사용하려면 관리자에게 이메일 등록을 요청하세요. 로그인 창이 뜨지 않으면 이 사이트의 팝업을 허용해 주세요.</p>
+      </details>
+      <details>
+        <summary>로그인 정보 이용 안내</summary>
+        <p>Google이 확인한 이메일로 게시 권한을 확인합니다. 로그인 정보는 브라우저 메모리에만 두며, 로그아웃하거나 새로고침하면 지웁니다. 허용된 이메일과 변경 이력은 비공개 저장소에 기록됩니다. 권한 변경은 사무국에 문의하세요.</p>
       </details>
     </div>
   </section>
@@ -53,8 +47,20 @@
   <section id="workspace" hidden>
     <div class="line heading">
       <h1>게시물 관리</h1>
-      <a href="https://github.com/hyunokoh/hyfu-pages/actions/workflows/publish.yml" target="_blank" rel="noopener">배포 기록 ↗</a>
+      <a id="workflow" hidden href="https://github.com/hyunokoh/hyfu-pages/actions/workflows/publish.yml" target="_blank" rel="noopener">배포 기록 ↗</a>
     </div>
+    <div class="identity"><span id="who"></span><button id="people-toggle" aria-controls="people" aria-expanded="false" hidden>계정 관리</button></div>
+    <section id="people" class="card inside" hidden>
+      <h2>로그인 계정 관리</h2>
+      <p>관리자는 게시와 계정 관리를, 게시 담당자는 글과 자료 관리를 할 수 있습니다. 등록한 Google 이메일로 바로 로그인할 수 있습니다.</p>
+      <div id="members"></div>
+      <form id="grant">
+        <label>Google 이메일<input type="email" id="email" placeholder="name@hanyang.ac.kr" required maxlength="254" autocomplete="off"></label>
+        <label>권한<select id="role"><option value="editor">게시 담당자</option><option value="admin">관리자</option></select></label>
+        <button class="btn" type="submit">계정 등록</button>
+      </form>
+      <p role="status" id="member-status"></p>
+    </section>
     <p id="status" role="status"></p>
     <div class="columns">
       <section class="card inside">
@@ -66,7 +72,9 @@
                 <option value="notice">조합 소식 · 공지</option>
                 <option value="talks">조합 소식 · 교섭</option>
                 <option value="activity">조합 소식 · 활동</option>
+                <option value="press">조합 소식 · 보도자료</option>
                 <option value="document">자료실 · 문서</option>
+                <option value="finance">회계 공개 · 문서</option>
               </select>
             </label>
             <label>표시 날짜<input type="date" id="date" required></label>
