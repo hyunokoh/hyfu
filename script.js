@@ -28,18 +28,35 @@ window.matchMedia('(min-width: 1001px)').addEventListener('change', () => setMen
 
 const filters = document.querySelector('.filters');
 const posts = document.querySelectorAll('[data-kind]');
+const moreNews = document.createElement('button');
+moreNews.className = 'show-news';
+document.querySelector('.posts').after(moreNews);
+let limit = 5;
+function showPosts() {
+  const category = filters.querySelector('[aria-pressed="true"]').dataset.filter;
+  let count = 0;
+  for (const post of posts) {
+    const matches = category === 'all' || category === post.dataset.kind;
+    post.hidden = !matches || ++count > limit;
+    if (post.hidden) post.open = false;
+  }
+  moreNews.hidden = count <= limit;
+  moreNews.textContent = '소식 더 보기 (' + (count - limit) + ')';
+}
+moreNews.addEventListener('click', () => {
+  limit += 10;
+  showPosts();
+});
 filters.hidden = false;
+showPosts();
 filters.addEventListener('click', (event) => {
   const selected = event.target.closest('button');
   if (!selected) return;
-  const category = selected.dataset.filter;
   for (const button of filters.querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(button === selected));
   }
-  for (const post of posts) {
-    post.hidden = category !== 'all' && category !== post.dataset.kind;
-    if (post.hidden) post.open = false;
-  }
+  limit = 5;
+  showPosts();
 });
 
 function enableAddressCopy(container, button) {

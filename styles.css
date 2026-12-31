@@ -586,3 +586,13 @@ footer .icon { width: 15px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* Published notices and documents */
+.article p, .uploaded p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.article a { margin-right: 18px; }
+.article .attachment { max-width: 100%; overflow-wrap: anywhere; }
+.uploaded > div { flex: 1; min-width: 0; }
+.uploaded time { font-size: 14px; color: var(--body); }
+.uploaded p { font-size: 15px; margin-top: 4px; }
+.uploaded a { flex-shrink: 0; }
+.show-news { display: block; margin: 17px auto 0; color: var(--blue); font-size: 16px; font-weight: 620; padding: 6px 18px; }

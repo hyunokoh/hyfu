@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com https://hyunokoh.github.io; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <title>게시물 관리 | 한양대학교 교수노동조합</title>
+  <link rel="icon" href="../assets/union.png">
+  <link rel="stylesheet" href="../styles.css?v=3">
+  <link rel="stylesheet" href="./admin.css">
+  <script defer src="./admin.js"></script>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a href="https://hyunokoh.github.io/hyfu/" class="brand">
+      <img src="../assets/union.png" width="56" height="58" alt="">
+      <span>한양대학교 교수노동조합<small lang="en">Hanyang University Faculty Union</small></span>
+    </a>
+    <div class="tools">
+      <a href="https://hyunokoh.github.io/hyfu/" target="_blank" rel="noopener">홈페이지 ↗</a>
+      <button id="logout" hidden>로그아웃</button>
+    </div>
+  </div>
+</header>
+<main>
+  <section id="login" class="card">
+    <div class="banner"></div>
+    <div class="inside">
+      <h1>관리자 로그인</h1>
+      <p>공지와 자료를 게시하려면 비공개 저장소 <b>hyfu-pages</b>에 쓰기 권한이 있어야 합니다.</p>
+      <form id="credentials">
+        <label for="token">GitHub 액세스 토큰</label>
+        <input type="password" id="token" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github_pat_…">
+        <small>토큰은 GitHub API 요청에만 사용하고 저장하지 않습니다.</small>
+        <button class="btn" type="submit">GitHub에 연결</button>
+      </form>
+      <p role="alert" id="login-error"></p>
+      <details>
+        <summary>처음 로그인하시나요?</summary>
+        <ol>
+          <li><a href="https://github.com/settings/personal-access-tokens/new?name=HYFU+Editor&amp;target_name=hyunokoh&amp;expires_in=30&amp;contents=write" target="_blank" rel="noopener noreferrer">GitHub에서 전용 토큰 만들기 ↗</a>를 엽니다.</li>
+          <li>Repository access에서 <b>Only select repositories</b>를 선택하고 <b>hyfu-pages</b>만 지정하세요.</li>
+          <li>Contents 권한을 <b>Read and write</b>로 설정하고 Generate token을 누르세요.</li>
+          <li>발급한 토큰을 위 입력란에 붙여넣으세요. 토큰은 다른 사람과 공유하지 마세요.</li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  <section id="workspace" hidden>
+    <div class="line heading">
+      <h1>게시물 관리</h1>
+      <a href="https://github.com/hyunokoh/hyfu-pages/actions/workflows/publish.yml" target="_blank" rel="noopener">배포 기록 ↗</a>
+    </div>
+    <p id="status" role="status"></p>
+    <div class="columns">
+      <section class="card inside">
+        <div class="line"><h2 id="form-title">새 게시물</h2><button id="new" hidden>＋ 새로 작성</button></div>
+        <form id="editor">
+          <div class="pair">
+            <label>게시 위치
+              <select id="kind">
+                <option value="notice">조합 소식 · 공지</option>
+                <option value="talks">조합 소식 · 교섭</option>
+                <option value="activity">조합 소식 · 활동</option>
+                <option value="document">자료실 · 문서</option>
+              </select>
+            </label>
+            <label>표시 날짜<input type="date" id="date" required></label>
+          </div>
+          <label>제목<input id="title" maxlength="120" required placeholder="게시물 제목"></label>
+          <label><span id="body-label">본문</span><textarea id="body" maxlength="12000" rows="5" required placeholder="공개할 내용을 입력하세요."></textarea></label>
+          <details id="link">
+            <summary>관련 링크 추가</summary>
+            <label>링크 주소<input id="url" maxlength="2048" placeholder="https://"></label>
+            <label>링크 문구<input id="label" maxlength="60" placeholder="자세히 보기"></label>
+          </details>
+          <label for="file" id="file-label">첨부파일 (선택)</label>
+          <div class="file-field">
+            <div id="saved-file" hidden><span></span><button type="button" id="detach">첨부 해제</button></div>
+            <input type="file" id="file" accept=".pdf,.hwp,.hwpx,.docx,.xlsx,.pptx,.jpg,.jpeg,.png">
+            <small>PDF, HWP, HWPX, DOCX, XLSX, PPTX, JPG, PNG · 1개, 최대 20MB</small>
+          </div>
+          <div class="line form-actions">
+            <button id="remove" type="button" hidden>게시 중단</button>
+            <button class="btn" type="submit">공개 전 확인 →</button>
+          </div>
+        </form>
+      </section>
+      <section class="card inside">
+        <div class="line"><h2>게시 목록 <span id="count"></span></h2><button id="refresh">새로고침</button></div>
+        <input type="search" id="search" aria-label="게시물 검색" placeholder="제목 또는 파일명 검색">
+        <div id="list"></div>
+      </section>
+    </div>
+  </section>
+</main>
+<dialog aria-labelledby="review-title">
+  <div class="inside">
+    <h2 id="review-title">공개 전 확인</h2>
+    <div class="preview">
+      <small id="preview-meta"></small>
+      <h3 id="preview-title"></h3>
+      <p id="preview-body"></p>
+      <p id="preview-file"></p>
+    </div>
+    <p class="warning" id="warning"></p>
+    <p role="alert" id="save-error"></p>
+    <div class="line">
+      <button type="button" class="btn outline" id="cancel">취소</button>
+      <button type="button" class="btn" id="confirm">저장하고 공개</button>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>
